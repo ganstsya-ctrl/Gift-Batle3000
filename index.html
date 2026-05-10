@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <script src="https://telegram.org"></script>
+    <style>
+        :root { --blue: #2481cc; --bg: #0e1621; --card: #1c2733; --gold: #fecb2e; }
+        body { background: var(--bg); color: white; font-family: -apple-system, sans-serif; margin: 0; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; height: 100vh; }
+        
+        /* Хедер */
+        .top-bar { width: 100%; padding: 20px 0; display: flex; justify-content: center; background: #17212b; border-bottom: 1px solid #232e3c; }
+        .balance { background: rgba(0,0,0,0.3); padding: 10px 25px; border-radius: 50px; border: 1px solid var(--gold); color: var(--gold); font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; box-shadow: 0 0 15px rgba(254,203,46,0.2); }
+
+        /* Рулетка */
+        .roulette { position: relative; width: 100%; max-width: 500px; height: 140px; margin: 40px 0; background: #0b1118; border-top: 1px solid #232e3c; border-bottom: 1px solid #232e3c; overflow: hidden; display: flex; align-items: center; }
+        .pointer { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; background: var(--blue); z-index: 10; transform: translateX(-50%); box-shadow: 0 0 20px var(--blue); }
+        .tape { display: flex; transition: transform 5s cubic-bezier(0.15, 0, 0.05, 1); will-change: transform; padding-left: 50%; }
+        
+        .gift { min-width: 110px; height: 110px; margin: 0 10px; background: var(--card); border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-bottom: 4px solid #2b3948; transition: 0.3s; }
+        .gift img { width: 70px; height: 70px; object-fit: contain; }
+
+        /* Кнопка */
+        .btn { width: 80%; max-width: 300px; background: var(--blue); border: none; padding: 18px; color: white; border-radius: 18px; font-size: 20px; font-weight: bold; cursor: pointer; box-shadow: 0 5px 20px rgba(36,129,204,0.4); margin-top: 10px; }
+        .btn:active { transform: scale(0.96); }
+
+        /* Инвентарь */
+        .inv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 90%; margin-top: 40px; padding-bottom: 50px; }
+        .inv-item { background: var(--card); aspect-ratio: 1/1; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid #232e3c; position: relative; animation: pop 0.3s ease; }
+        .inv-item img { width: 55px; }
+        @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <div class="balance">⭐ <span id="bal">1,000,000,000,000</span></div>
+</div>
+
+<div class="roulette">
+    <div class="pointer"></div>
+    <div id="tape" class="tape"></div>
+</div>
+
+<button class="btn" id="spinBtn" onclick="spin()">ОТКРЫТЬ КЕЙС</button>
+
+<div class="inv" id="inv"></div>
+
+<script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+    let balance = 1000000000000;
+    let myGifts = [];
+
+    const items = [
+        {n: "NFT Cat", i: "https://flaticon.com", v: "5,000"},
+        {n: "Rocket", i: "https://flaticon.com", v: "25,000"},
+        {n: "Diamond", i: "https://flaticon.com", v: "100,000"},
+        {n: "Crown", i: "https://flaticon.com", v: "1,000,000"}
+    ];
+
+    function spin() {
+        const btn = document.getElementById('spinBtn');
+        const tape = document.getElementById('tape');
+        btn.disabled = true;
+        
+        // Генерация ленты
+        let line = [];
+        for(let i=0; i<70; i++) line.push(items[Math.floor(Math.random() * items.length)]);
+        
+        tape.style.transition = 'none';
+        tape.style.transform = 'translateX(0)';
+        tape.innerHTML = line.map(x => `<div class="gift"><img src="${x.i}"></div>`).join('');
+
+        setTimeout(() => {
+            tape.style.transition = 'transform 5s cubic-bezier(0.15, 0, 0.05, 1)';
+            const winIdx = 60;
+            const itemWidth = 130; // 110px + 20px margin
+            const shift = (winIdx * itemWidth) + (itemWidth / 2);
+            tape.style.transform = `translateX(-${shift}px)`;
+            
+            setTimeout(() => {
+                myGifts.unshift(line[winIdx]);
+                update();
+                btn.disabled = false;
+                if(tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+            }, 5200);
+        }, 50);
+    }
+
+    function update() {
+        document.getElementById('bal').innerText = balance.toLocaleString();
+        const inv = document.getElementById('inv');
+        inv.innerHTML = myGifts.map(x => `
+            <div class="inv-item">
+                <img src="${x.i}">
+                <div style="font-size:10px; color:#fecb2e; font-weight:bold; margin-top:5px">${x.v}</div>
+            </div>
+        `).join('');
+    }
+
+    update();
+</script>
+</body>
+</html>
